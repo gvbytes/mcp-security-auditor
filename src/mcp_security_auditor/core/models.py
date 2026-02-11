@@ -26,3 +26,10 @@ class Severity(str, Enum):
 
     def __lt__(self, other: Any) -> bool:
         return self.rank < other.rank if isinstance(other, Severity) else NotImplemented
+
+
+class TargetType(str, Enum):
+    TOOL = "tool"
+    RESOURCE = "resource"
+    PROMPT = "prompt"
+    SERVER = "server"
