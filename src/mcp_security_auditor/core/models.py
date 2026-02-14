@@ -62,3 +62,17 @@ class Finding:
     cwe: str
     details: Dict[str, Any] = field(default_factory=dict)
 
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "rule_id": self.rule_id,
+            "title": self.title,
+            "severity": self.severity.value,
+            "target_type": self.target_type.value,
+            "target_name": self.target_name,
+            "description": self.description,
+            "remediation": self.remediation,
+            "cwe": self.cwe,
+            "details": self.details,
+        }
+
+
