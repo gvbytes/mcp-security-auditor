@@ -76,3 +76,19 @@ class Finding:
         }
 
 
+@dataclass
+class ServerMetadata:
+    name: str = "Unknown"
+    version: str = "0.0.0"
+    protocol_version: str = "2024-11-05"
+    capabilities: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "version": self.version,
+            "protocol_version": self.protocol_version,
+            "capabilities": self.capabilities,
+        }
+
+
