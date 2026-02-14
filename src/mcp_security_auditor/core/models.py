@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 
 class Severity(str, Enum):
@@ -13,19 +14,33 @@ class Severity(str, Enum):
 
     @property
     def rank(self) -> int:
-        return {Severity.CRITICAL: 5, Severity.HIGH: 4, Severity.MEDIUM: 3, Severity.LOW: 2, Severity.INFO: 1}[self]
+        return {
+            Severity.CRITICAL: 5,
+            Severity.HIGH: 4,
+            Severity.MEDIUM: 3,
+            Severity.LOW: 2,
+            Severity.INFO: 1,
+        }[self]
 
     def __ge__(self, other: Any) -> bool:
-        return self.rank >= other.rank if isinstance(other, Severity) else NotImplemented
+        if not isinstance(other, Severity):
+            return NotImplemented
+        return self.rank >= other.rank
 
     def __gt__(self, other: Any) -> bool:
-        return self.rank > other.rank if isinstance(other, Severity) else NotImplemented
+        if not isinstance(other, Severity):
+            return NotImplemented
+        return self.rank > other.rank
 
     def __le__(self, other: Any) -> bool:
-        return self.rank <= other.rank if isinstance(other, Severity) else NotImplemented
+        if not isinstance(other, Severity):
+            return NotImplemented
+        return self.rank <= other.rank
 
     def __lt__(self, other: Any) -> bool:
-        return self.rank < other.rank if isinstance(other, Severity) else NotImplemented
+        if not isinstance(other, Severity):
+            return NotImplemented
+        return self.rank < other.rank
 
 
 class TargetType(str, Enum):
@@ -33,3 +48,17 @@ class TargetType(str, Enum):
     RESOURCE = "resource"
     PROMPT = "prompt"
     SERVER = "server"
+
+
+@dataclass
+class Finding:
+    rule_id: str
+    title: str
+    severity: Severity
+    target_type: TargetType
+    target_name: str
+    description: str
+    remediation: str
+    cwe: str
+    details: Dict[str, Any] = field(default_factory=dict)
+
