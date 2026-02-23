@@ -92,3 +92,16 @@ class ServerMetadata:
         }
 
 
+@dataclass
+class AuditReport:
+    server_info: ServerMetadata
+    findings: List[Finding] = field(default_factory=list)
+    tools_count: int = 0
+    resources_count: int = 0
+    prompts_count: int = 0
+    duration_seconds: float = 0.0
+
+    @property
+    def has_findings(self) -> bool:
+        return len(self.findings) > 0
+
