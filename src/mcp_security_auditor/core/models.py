@@ -105,3 +105,11 @@ class AuditReport:
     def has_findings(self) -> bool:
         return len(self.findings) > 0
 
+    def count_by_severity(self, severity: Severity) -> int:
+        return sum(1 for f in self.findings if f.severity == severity)
+
+    def max_severity(self) -> Optional[Severity]:
+        if not self.findings:
+            return None
+        return max(self.findings, key=lambda f: f.severity.rank).severity
+
