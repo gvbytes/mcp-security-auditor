@@ -113,3 +113,20 @@ class AuditReport:
             return None
         return max(self.findings, key=lambda f: f.severity.rank).severity
 
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "server_info": self.server_info.to_dict(),
+            "summary": {
+                "total_findings": len(self.findings),
+                "critical": self.count_by_severity(Severity.CRITICAL),
+                "high": self.count_by_severity(Severity.HIGH),
+                "medium": self.count_by_severity(Severity.MEDIUM),
+                "low": self.count_by_severity(Severity.LOW),
+                "info": self.count_by_severity(Severity.INFO),
+                "tools_audited": self.tools_count,
+                "resources_audited": self.resources_count,
+                "prompts_audited": self.prompts_count,
+                "duration_seconds": round(self.duration_seconds, 3),
+            },
+            "findings": [f.to_dict() for f in self.findings],
+        }
