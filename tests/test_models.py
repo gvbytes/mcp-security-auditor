@@ -23,3 +23,13 @@ def test_audit_report_empty():
     assert not rep.has_findings
     assert rep.max_severity() is None
     assert rep.count_by_severity(Severity.HIGH) == 0
+
+
+def test_audit_report_counts_and_max():
+    f1 = Finding("R1", "T1", Severity.LOW, TargetType.TOOL, "a", "d", "r", "CWE-20")
+    f2 = Finding("R2", "T2", Severity.CRITICAL, TargetType.TOOL, "b", "d", "r", "CWE-94")
+    rep = AuditReport(ServerMetadata("Srv"), [f1, f2], tools_count=2, duration_seconds=0.12345)
+    assert rep.has_findings
+    assert rep.max_severity() == Severity.CRITICAL
+    assert rep.count_by_severity(Severity.CRITICAL) == 1
+    assert rep.to_dict()["summary"]["duration_seconds"] == 0.123
