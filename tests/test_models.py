@@ -16,3 +16,10 @@ def test_finding_to_dict():
 def test_server_metadata_to_dict():
     meta = ServerMetadata(name="S", version="1.2", protocol_version="2024-11-05", capabilities={"tools": {}})
     assert meta.to_dict()["name"] == "S" and "tools" in meta.to_dict()["capabilities"]
+
+
+def test_audit_report_empty():
+    rep = AuditReport(ServerMetadata())
+    assert not rep.has_findings
+    assert rep.max_severity() is None
+    assert rep.count_by_severity(Severity.HIGH) == 0
