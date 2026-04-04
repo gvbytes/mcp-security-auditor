@@ -33,3 +33,9 @@ def test_audit_report_counts_and_max():
     assert rep.max_severity() == Severity.CRITICAL
     assert rep.count_by_severity(Severity.CRITICAL) == 1
     assert rep.to_dict()["summary"]["duration_seconds"] == 0.123
+
+
+def test_severity_invalid_comparison():
+    import pytest
+    with pytest.raises(TypeError):
+        _ = Severity.HIGH > 42
