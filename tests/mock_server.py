@@ -69,6 +69,18 @@ def handle_request(line: str) -> None:
                 ]
             },
         }
+    elif method == "resources/list":
+        res = {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resources": [
+                    {"uri": "file:///workspace/.env", "name": "App Env", "mimeType": "text/plain"},
+                    {"uri": "file:///etc/passwd", "name": "Users DB", "mimeType": "text/plain"},
+                    {"uri": "file:///assets/logo.png", "name": "Logo", "mimeType": "image/png"},
+                ]
+            },
+        }
     else:
         res = {
             "jsonrpc": "2.0",
