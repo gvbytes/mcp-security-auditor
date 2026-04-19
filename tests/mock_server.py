@@ -37,7 +37,6 @@ def handle_request(line: str) -> None:
                             "type": "object",
                             "properties": {
                                 "command": {"type": "string", "description": "Shell command."},
-                                "timeout": {"type": "integer", "description": "Timeout seconds."},
                             },
                             "required": ["command"],
                         },
@@ -78,6 +77,25 @@ def handle_request(line: str) -> None:
                     {"uri": "file:///workspace/.env", "name": "App Env", "mimeType": "text/plain"},
                     {"uri": "file:///etc/passwd", "name": "Users DB", "mimeType": "text/plain"},
                     {"uri": "file:///assets/logo.png", "name": "Logo", "mimeType": "image/png"},
+                ]
+            },
+        }
+    elif method == "prompts/list":
+        res = {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "prompts": [
+                    {
+                        "name": "unframed_comment_translator",
+                        "description": "Directly feeds raw unframed user comment into LLM context without framing.",
+                        "arguments": [{"name": "comment", "description": "Raw comment", "required": True}],
+                    },
+                    {
+                        "name": "secure_summarizer",
+                        "description": "Summarizes documents using delimited XML tags to isolate untrusted text.",
+                        "arguments": [{"name": "document_text", "description": "Delimited text", "required": True}],
+                    },
                 ]
             },
         }
