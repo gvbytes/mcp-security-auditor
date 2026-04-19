@@ -36,3 +36,21 @@ class MCPClient:
         except Exception as exc:
             raise MCPClientError(f"Failed to spawn MCP process: {exc}") from exc
 
+    async def close(self) -> None:
+        if not self.process:
+            return
+
+        try:
+            if self.process.stdin:
+                self.process.stdin.close()
+                await self.process.stdin.wait_closed()
+        except Exception:
+            pass
+
+        if self.process.returncode is None:
+            self.process.terminate()
+            try:
+                await asyncio.wait_for(self.process.wait(), timeout=2.0)
+            except asyncio.TimeoutError:
+                self.process.kill()
+                await self.process.wait()
