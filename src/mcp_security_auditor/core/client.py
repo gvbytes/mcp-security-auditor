@@ -52,6 +52,69 @@ class MCPClient:
             payload["params"] = params
         await self._write_json(payload)
 
+    async def call_method(
+        self,
+        method: str,
+        params: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        if not self.process or not self.process.stdin or not self.process.stdout:
+            raise MCPClientError("Client is not connected to a server process.")
+
+        req_id = self._request_id
+        self._request_id += 1
+
+        payload: Dict[str, Any] = {"jsonrpc": "2.0", "id": req_id, "method": method}
+        if params is not None:
+            payload["params"] = params
+
+        await self._write_json(payload)
+        effective_timeout = timeout or self.timeout
+
+        async def read_response() -> Dict[str, Any]:
+            assert self.process and self.process.stdout
+            while True:
+                line_bytes = await self.process.stdout.readline()
+                if not line_bytes:
+                    stderr_output = ""
+                    if self.process.stderr:
+                        try:
+                            err_bytes = await asyncio.wait_for(
+                                self.process.stderr.read(4096), timeout=0.5
+                            )
+                            stderr_output = err_bytes.decode("utf-8", errors="replace").strip()
+                        except Exception:
+                            pass
+                    raise MCPClientError(
+                        f"Server closed connection unexpectedly. Stderr: {stderr_output}"
+                    )
+
+                line = line_bytes.decode("utf-8", errors="replace").strip()
+                if not line or not (line.startswith("{") and line.endswith("}")):
+                    if line:
+                        logger.debug("Ignoring non-JSON stdout line: %s", line)
+                    continue
+
+                try:
+                    data = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+
+                if data.get("id") == req_id:
+                    if "error" in data:
+                        err = data["error"]
+                        code = err.get("code", "unknown")
+                        msg = err.get("message", "No message provided")
+                        raise MCPClientError(f"Server returned error [code {code}]: {msg}")
+                    return data.get("result", {})
+
+        try:
+            return await asyncio.wait_for(read_response(), timeout=effective_timeout)
+        except asyncio.TimeoutError as exc:
+            raise MCPClientError(
+                f"Timed out waiting for response to '{method}' after {effective_timeout}s"
+            ) from exc
+
     async def close(self) -> None:
         if not self.process:
             return
