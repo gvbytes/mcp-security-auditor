@@ -36,6 +36,22 @@ class MCPClient:
         except Exception as exc:
             raise MCPClientError(f"Failed to spawn MCP process: {exc}") from exc
 
+    async def _write_json(self, payload: Dict[str, Any]) -> None:
+        if not self.process or not self.process.stdin:
+            raise MCPClientError("Client is not connected to a server process.")
+        raw = (json.dumps(payload) + "\n").encode("utf-8")
+        try:
+            self.process.stdin.write(raw)
+            await self.process.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError) as exc:
+            raise MCPClientError(f"Server pipe closed while writing: {exc}") from exc
+
+    async def send_notification(self, method: str, params: Optional[Dict[str, Any]] = None) -> None:
+        payload: Dict[str, Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            payload["params"] = params
+        await self._write_json(payload)
+
     async def close(self) -> None:
         if not self.process:
             return
