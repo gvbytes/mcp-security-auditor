@@ -135,6 +135,34 @@ class MCPClient:
         await self.send_notification("notifications/initialized")
         return metadata
 
+    async def _list_paginated(self, method: str, key: str, optional: bool = False) -> List[Dict[str, Any]]:
+        items: List[Dict[str, Any]] = []
+        cursor: Optional[str] = None
+        seen_cursors: set[str] = set()
+
+        while True:
+            params: Optional[Dict[str, Any]] = {"cursor": cursor} if cursor else None
+            try:
+                result = await self.call_method(method, params)
+            except MCPClientError as exc:
+                if not optional:
+                    logger.warning("%s call failed: %s", method, exc)
+                break
+
+            batch = result.get(key, [])
+            if isinstance(batch, list):
+                items.extend(batch)
+
+            cursor = result.get("nextCursor")
+            if not cursor or cursor in seen_cursors:
+                break
+            seen_cursors.add(cursor)
+
+        return items
+
+    async def list_tools(self) -> List[Dict[str, Any]]:
+        return await self._list_paginated("tools/list", "tools")
+
     async def close(self) -> None:
         if not self.process:
             return
