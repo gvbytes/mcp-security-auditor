@@ -115,6 +115,26 @@ class MCPClient:
                 f"Timed out waiting for response to '{method}' after {effective_timeout}s"
             ) from exc
 
+    async def initialize(self) -> ServerMetadata:
+        result = await self.call_method(
+            "initialize",
+            {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "mcp-security-auditor", "version": __version__},
+            },
+        )
+
+        server_info = result.get("serverInfo", {})
+        metadata = ServerMetadata(
+            name=server_info.get("name", "Unknown Server"),
+            version=server_info.get("version", "0.0.0"),
+            protocol_version=result.get("protocolVersion", "2024-11-05"),
+            capabilities=result.get("capabilities", {}),
+        )
+        await self.send_notification("notifications/initialized")
+        return metadata
+
     async def close(self) -> None:
         if not self.process:
             return
