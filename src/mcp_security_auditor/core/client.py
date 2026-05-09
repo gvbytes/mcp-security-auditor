@@ -163,6 +163,9 @@ class MCPClient:
     async def list_tools(self) -> List[Dict[str, Any]]:
         return await self._list_paginated("tools/list", "tools")
 
+    async def list_resources(self) -> List[Dict[str, Any]]:
+        return await self._list_paginated("resources/list", "resources")
+
     async def close(self) -> None:
         if not self.process:
             return
