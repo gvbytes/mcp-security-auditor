@@ -169,6 +169,9 @@ class MCPClient:
     async def list_resource_templates(self) -> List[Dict[str, Any]]:
         return await self._list_paginated("resources/templates/list", "resourceTemplates", optional=True)
 
+    async def list_prompts(self) -> List[Dict[str, Any]]:
+        return await self._list_paginated("prompts/list", "prompts")
+
     async def close(self) -> None:
         if not self.process:
             return
