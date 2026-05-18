@@ -11,13 +11,21 @@ from mcp_security_auditor.core.models import ServerMetadata
 
 logger = logging.getLogger(__name__)
 
+# 4 MiB pipe buffer prevents asyncio LimitOverrunError on large tool catalogs.
+_READ_LIMIT = 4 * 1024 * 1024
+
 
 class MCPClientError(Exception):
     pass
 
 
 class MCPClient:
-    def __init__(self, command: str, timeout: float = 10.0):
+    def __init__(
+        self,
+        command: str,
+        timeout: float = 10.0,
+        env: Optional[Dict[str, str]] = None,
+    ):
         self.command = command
         self.timeout = timeout
         self.process: Optional[asyncio.subprocess.Process] = None
@@ -27,9 +35,14 @@ class MCPClient:
         cmd_parts = shlex.split(self.command)
         if not cmd_parts:
             raise MCPClientError("Server command cannot be empty.")
+
         try:
             self.process = await asyncio.create_subprocess_exec(
-                *cmd_parts, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+                *cmd_parts,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                limit=_READ_LIMIT,
             )
         except FileNotFoundError as exc:
             raise MCPClientError(f"Executable not found: {cmd_parts[0]}") from exc
