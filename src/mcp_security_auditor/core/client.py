@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import shlex
 from typing import Any, Dict, List, Optional
 
@@ -28,6 +29,7 @@ class MCPClient:
     ):
         self.command = command
         self.timeout = timeout
+        self.env = env
         self.process: Optional[asyncio.subprocess.Process] = None
         self._request_id = 1
 
@@ -36,12 +38,18 @@ class MCPClient:
         if not cmd_parts:
             raise MCPClientError("Server command cannot be empty.")
 
+        proc_env = None
+        if self.env:
+            proc_env = os.environ.copy()
+            proc_env.update({str(k): str(v) for k, v in self.env.items()})
+
         try:
             self.process = await asyncio.create_subprocess_exec(
                 *cmd_parts,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                env=proc_env,
                 limit=_READ_LIMIT,
             )
         except FileNotFoundError as exc:
