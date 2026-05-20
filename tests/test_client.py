@@ -1,0 +1,33 @@
+import sys
+from pathlib import Path
+import pytest
+
+from mcp_security_auditor.core.client import MCPClient, MCPClientError
+
+MOCK_SERVER_SCRIPT = str(Path(__file__).resolve().parent / "mock_server.py")
+CMD = f"{sys.executable} {MOCK_SERVER_SCRIPT}"
+
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_handshake_and_lists():
+    client = MCPClient(CMD)
+    await client.connect()
+    try:
+        server_info = await client.initialize()
+        assert server_info.name == "VulnerableMockMCPServer"
+        assert server_info.version == "1.0.0"
+
+        tools = await client.list_tools()
+        assert len(tools) == 3
+        tool_names = [t["name"] for t in tools]
+        assert "execute_shell" in tool_names
+        assert "add_integers" in tool_names
+
+        resources = await client.list_resources()
+        assert len(resources) == 3
+
+        prompts = await client.list_prompts()
+        assert len(prompts) == 2
+    finally:
+        await client.close()
