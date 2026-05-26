@@ -31,3 +31,10 @@ async def test_mcp_client_handshake_and_lists():
         assert len(prompts) == 2
     finally:
         await client.close()
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_invalid_command():
+    client = MCPClient("non_existent_binary_xyz_12345")
+    with pytest.raises(MCPClientError):
+        await client.connect()
