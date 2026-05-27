@@ -67,3 +67,15 @@ async def test_mcp_client_unknown_method_raises():
     finally:
         await client.close()
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_resource_templates_optional():
+    client = MCPClient(CMD)
+    await client.connect()
+    try:
+        await client.initialize()
+        assert await client.list_resource_templates() == []
+    finally:
+        await client.close()
+
