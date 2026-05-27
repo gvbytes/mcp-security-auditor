@@ -54,3 +54,16 @@ async def test_mcp_client_call_without_connect():
     with pytest.raises(MCPClientError):
         await client.call_method("tools/list")
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_unknown_method_raises():
+    client = MCPClient(CMD)
+    await client.connect()
+    try:
+        await client.initialize()
+        with pytest.raises(MCPClientError):
+            await client.call_method("nonexistent/method")
+    finally:
+        await client.close()
+
