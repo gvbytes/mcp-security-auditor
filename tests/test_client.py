@@ -38,3 +38,11 @@ async def test_mcp_client_invalid_command():
     client = MCPClient("non_existent_binary_xyz_12345")
     with pytest.raises(MCPClientError):
         await client.connect()
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_empty_command():
+    client = MCPClient("   ")
+    with pytest.raises(MCPClientError):
+        await client.connect()
+
