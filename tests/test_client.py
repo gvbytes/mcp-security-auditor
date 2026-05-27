@@ -46,3 +46,11 @@ async def test_mcp_client_empty_command():
     with pytest.raises(MCPClientError):
         await client.connect()
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_call_without_connect():
+    client = MCPClient(CMD)
+    with pytest.raises(MCPClientError):
+        await client.call_method("tools/list")
+
