@@ -101,3 +101,25 @@ async def test_mcp_client_env_passthrough(tmp_path):
     finally:
         await client.close()
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_skips_non_json_stdout(tmp_path):
+    script = tmp_path / "noisy_srv.py"
+    script.write_text(
+        "import json, sys\n"
+        "print('DEBUG server booting up', flush=True)\n"
+        "for line in sys.stdin:\n"
+        "    req = json.loads(line)\n"
+        "    if req.get('id') is None: continue\n"
+        "    print('not valid json noise', flush=True)\n"
+        "    print(json.dumps({'jsonrpc':'2.0','id':req['id'],'result':{'protocolVersion':'2024-11-05','serverInfo':{'name':'Noisy','version':'1'}}}), flush=True)\n"
+    )
+    client = MCPClient(f"{sys.executable} {script}")
+    await client.connect()
+    try:
+        meta = await client.initialize()
+        assert meta.name == "Noisy"
+    finally:
+        await client.close()
+
