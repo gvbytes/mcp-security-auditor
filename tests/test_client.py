@@ -79,3 +79,25 @@ async def test_mcp_client_resource_templates_optional():
     finally:
         await client.close()
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_env_passthrough(tmp_path):
+    script = tmp_path / "env_srv.py"
+    script.write_text(
+        "import json, os, sys\n"
+        "for line in sys.stdin:\n"
+        "    req = json.loads(line)\n"
+        "    if req.get('id') is None: continue\n"
+        "    res = {'jsonrpc':'2.0','id':req['id'],'result':{'protocolVersion':'2024-11-05','serverInfo':{'name':os.environ.get('TEST_SRV_NAME','?'),'version':'1'}}}\n"
+        "    if req['method'] != 'initialize': res['result'] = {}\n"
+        "    print(json.dumps(res), flush=True)\n"
+    )
+    client = MCPClient(f"{sys.executable} {script}", env={"TEST_SRV_NAME": "EnvVerified"})
+    await client.connect()
+    try:
+        meta = await client.initialize()
+        assert meta.name == "EnvVerified"
+    finally:
+        await client.close()
+
