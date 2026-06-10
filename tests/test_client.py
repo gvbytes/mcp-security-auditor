@@ -123,3 +123,30 @@ async def test_mcp_client_skips_non_json_stdout(tmp_path):
     finally:
         await client.close()
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_client_pagination_and_cycle_guard(tmp_path):
+    script = tmp_path / "paged_srv.py"
+    script.write_text(
+        "import json, sys\n"
+        "for line in sys.stdin:\n"
+        "    req = json.loads(line)\n"
+        "    if req.get('id') is None: continue\n"
+        "    if req['method'] == 'initialize':\n"
+        "        res = {'protocolVersion':'2024-11-05','serverInfo':{'name':'Paged','version':'1'}}\n"
+        "    else:\n"
+        "        c = (req.get('params') or {}).get('cursor')\n"
+        "        if not c: res = {'tools':[{'name':'t1'}],'nextCursor':'p2'}\n"
+        "        else: res = {'tools':[{'name':'t2'}],'nextCursor':'p2'}\n"
+        "    print(json.dumps({'jsonrpc':'2.0','id':req['id'],'result':res}), flush=True)\n"
+    )
+    client = MCPClient(f"{sys.executable} {script}")
+    await client.connect()
+    try:
+        await client.initialize()
+        tools = await client.list_tools()
+        assert [t['name'] for t in tools] == ['t1', 't2']
+    finally:
+        await client.close()
+
