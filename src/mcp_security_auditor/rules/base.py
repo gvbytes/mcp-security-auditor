@@ -44,12 +44,14 @@ class RuleRegistry:
         self,
         ignore_rules: Optional[Set[str]] = None,
         exclude_tools: Optional[Set[str]] = None,
+        min_severity: Optional[Severity] = None,
     ) -> None:
         self.tool_rules: List[Rule] = []
         self.resource_rules: List[Rule] = []
         self.prompt_rules: List[Rule] = []
         self.ignore_rules = {r.strip().upper() for r in ignore_rules} if ignore_rules else set()
         self.exclude_tools = {t.strip().lower() for t in exclude_tools} if exclude_tools else set()
+        self.min_severity = min_severity
 
     def register_tool_rule(self, rule: Rule) -> None:
         self.tool_rules.append(rule)
@@ -66,6 +68,8 @@ class RuleRegistry:
             if rule.id.upper() in self.ignore_rules:
                 continue
             for finding in rule.evaluate(target):
+                if self.min_severity and finding.severity < self.min_severity:
+                    continue
                 out.append(finding)
         return out
 
