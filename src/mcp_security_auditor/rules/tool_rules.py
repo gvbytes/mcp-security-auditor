@@ -54,7 +54,9 @@ class UnrestrictedCommandExecutionRule(Rule):
             param_type = prop_spec.get("type", "unknown")
             matches_param = bool(COMMAND_PARAM_PATTERN.search(leaf))
 
-            if (matches_param or is_cmd_desc) and not _is_constrained(prop_spec):
+            # Avoid flagging numeric/boolean knobs (timeout, dry_run) solely from tool description.
+            is_string_or_untyped = param_type in ("string", "array", "unknown")
+            if (matches_param or (is_cmd_desc and is_string_or_untyped)) and not _is_constrained(prop_spec):
                 findings.append(
                     self.create_finding(
                         target_name=f"Tool: {name}",
