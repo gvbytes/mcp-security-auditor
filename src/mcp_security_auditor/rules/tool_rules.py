@@ -27,3 +27,49 @@ def _is_constrained(spec: Dict[str, Any]) -> bool:
     return has_enum or has_pattern
 
 
+class UnrestrictedCommandExecutionRule(Rule):
+    id = "MCP-T001"
+    title = "Unrestricted Command Execution Parameter"
+    severity = Severity.HIGH
+    cwe = "CWE-78"
+    target_type = TargetType.TOOL
+    description = (
+        "The tool schema exposes command or script execution parameters without "
+        "enum, const, or regex pattern restrictions."
+    )
+    remediation = (
+        "Constrain input parameters with a strict 'enum' allowlist or 'pattern' regex "
+        "in the JSON Schema, or run execution inside an isolated sandbox."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_tool")
+        desc = target.get("description", "")
+        props = _iter_schema_properties(target.get("inputSchema", {}))
+        is_cmd_desc = bool(COMMAND_DESC_PATTERN.search(desc))
+
+        for full_name, prop_spec in props:
+            leaf = full_name.split(".")[-1]
+            param_type = prop_spec.get("type", "unknown")
+            matches_param = bool(COMMAND_PARAM_PATTERN.search(leaf))
+
+            if (matches_param or is_cmd_desc) and not _is_constrained(prop_spec):
+                findings.append(
+                    self.create_finding(
+                        target_name=f"Tool: {name}",
+                        specific_description=(
+                            f"Parameter '{full_name}' in tool '{name}' permits arbitrary command "
+                            f"execution without enum or pattern constraints."
+                        ),
+                        details={
+                            "tool_name": name,
+                            "parameter": full_name,
+                            "schema_type": param_type,
+                        },
+                    )
+                )
+
+        return findings
+
+
