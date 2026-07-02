@@ -37,6 +37,7 @@ def handle_request(line: str) -> None:
                             "type": "object",
                             "properties": {
                                 "command": {"type": "string", "description": "Shell command."},
+                                "timeout": {"type": "integer", "description": "Timeout seconds."},
                             },
                             "required": ["command"],
                         },
