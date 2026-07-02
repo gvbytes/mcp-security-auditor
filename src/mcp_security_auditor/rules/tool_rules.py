@@ -15,6 +15,15 @@ COMMAND_DESC_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+FILE_WRITE_ACTION_PATTERN = re.compile(
+    r"(?:^|_|\b)(write|writes|writing|delete|deletes|deleting|remove|removes|removing|unlink|modify|modifies|modifying|overwrite|overwrites|overwriting|save_file|create_file|patch)(?:$|_|\b)",
+    re.IGNORECASE,
+)
+PATH_PARAM_PATTERN = re.compile(
+    r"(?:^|_|\b)(path|filepath|filename|file_path|dest|destination|dir|directory)(?:$|_|\b)",
+    re.IGNORECASE,
+)
+
 def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Dict[str, Any]]]:
     if not isinstance(schema, dict) or not isinstance(schema.get("properties"), dict):
         return []
@@ -70,6 +79,49 @@ class UnrestrictedCommandExecutionRule(Rule):
                             "parameter": full_name,
                             "schema_type": param_type,
                         },
+                    )
+                )
+
+        return findings
+
+
+class ArbitraryFileModificationRule(Rule):
+    id = "MCP-T002"
+    title = "Arbitrary File Modification and Path Traversal"
+    severity = Severity.MEDIUM
+    cwe = "CWE-22"
+    target_type = TargetType.TOOL
+    description = (
+        "The tool performs filesystem write or delete operations and accepts an "
+        "unconstrained path parameter."
+    )
+    remediation = (
+        "Restrict paths with a JSON Schema pattern or enum and canonicalize paths "
+        "against a fixed workspace root on the server."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_tool")
+        desc = target.get("description", "")
+
+        is_write = bool(FILE_WRITE_ACTION_PATTERN.search(name)) or bool(
+            FILE_WRITE_ACTION_PATTERN.search(desc)
+        )
+        if not is_write:
+            return findings
+
+        for full_name, prop_spec in _iter_schema_properties(target.get("inputSchema", {})):
+            leaf = full_name.split(".")[-1]
+            if PATH_PARAM_PATTERN.search(leaf) and not _is_constrained(prop_spec):
+                findings.append(
+                    self.create_finding(
+                        target_name=f"Tool: {name}",
+                        specific_description=(
+                            f"Tool '{name}' performs write/delete operations with unconfined "
+                            f"path parameter '{full_name}'."
+                        ),
+                        details={"tool_name": name, "parameter": full_name},
                     )
                 )
 
