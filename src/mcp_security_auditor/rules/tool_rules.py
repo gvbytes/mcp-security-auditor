@@ -24,7 +24,8 @@ def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Di
 def _is_constrained(spec: Dict[str, Any]) -> bool:
     has_enum = isinstance(spec.get("enum"), list) and len(spec["enum"]) > 0
     has_pattern = isinstance(spec.get("pattern"), str) and len(spec["pattern"]) > 0
-    return has_enum or has_pattern
+    has_const = "const" in spec
+    return has_enum or has_pattern or has_const
 
 
 class UnrestrictedCommandExecutionRule(Rule):
