@@ -25,9 +25,21 @@ PATH_PARAM_PATTERN = re.compile(
 )
 
 def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Dict[str, Any]]]:
-    if not isinstance(schema, dict) or not isinstance(schema.get("properties"), dict):
+    if not isinstance(schema, dict):
         return []
-    return [(k, v) for k, v in schema["properties"].items() if isinstance(v, dict)]
+    props = schema.get("properties")
+    if not isinstance(props, dict):
+        return []
+
+    found: List[tuple[str, Dict[str, Any]]] = []
+    for key, spec in props.items():
+        if not isinstance(spec, dict):
+            continue
+        full_name = f"{prefix}.{key}" if prefix else key
+        found.append((full_name, spec))
+        if spec.get("type") == "object" or isinstance(spec.get("properties"), dict):
+            found.extend(_iter_schema_properties(spec, prefix=full_name))
+    return found
 
 
 def _is_constrained(spec: Dict[str, Any]) -> bool:
