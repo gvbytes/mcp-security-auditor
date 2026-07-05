@@ -140,3 +140,37 @@ class ArbitraryFileModificationRule(Rule):
         return findings
 
 
+class UnboundedSchemaValidationRule(Rule):
+    id = "MCP-T003"
+    title = "Missing Input Schema Type Constraint"
+    severity = Severity.LOW
+    cwe = "CWE-20"
+    target_type = TargetType.TOOL
+    description = (
+        "One or more properties in the tool input schema omit a JSON Schema type "
+        "or composition keyword (anyOf/oneOf)."
+    )
+    remediation = (
+        "Set an explicit 'type' (or 'anyOf'/'oneOf'/'enum') for every property in inputSchema."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_tool")
+
+        for full_name, prop_spec in _iter_schema_properties(target.get("inputSchema", {})):
+            has_type = any(k in prop_spec for k in ("type", "anyOf", "oneOf", "allOf", "enum", "const"))
+            if not has_type:
+                findings.append(
+                    self.create_finding(
+                        target_name=f"Tool: {name}",
+                        specific_description=(
+                            f"Property '{full_name}' in tool '{name}' has no 'type' declared."
+                        ),
+                        details={"tool_name": name, "parameter": full_name},
+                    )
+                )
+
+        return findings
+
+
