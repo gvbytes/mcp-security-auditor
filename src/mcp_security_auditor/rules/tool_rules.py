@@ -24,6 +24,15 @@ PATH_PARAM_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+URL_PARAM_PATTERN = re.compile(
+    r"^(url|uri|endpoint|webhook|callback_url|target_url|fetch_url|request_url|base_url)$",
+    re.IGNORECASE,
+)
+URL_DESC_PATTERN = re.compile(
+    r"\b(fetch url|http request|arbitrary url|webhook|download from url|remote endpoint)\b",
+    re.IGNORECASE,
+)
+
 def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Dict[str, Any]]]:
     if not isinstance(schema, dict):
         return []
@@ -170,6 +179,47 @@ class UnboundedSchemaValidationRule(Rule):
                         details={"tool_name": name, "parameter": full_name},
                     )
                 )
+
+        return findings
+
+
+class SSRFFetchParameterRule(Rule):
+    id = "MCP-T004"
+    title = "Unconstrained URL / SSRF Parameter"
+    severity = Severity.HIGH
+    cwe = "CWE-918"
+    target_type = TargetType.TOOL
+    description = (
+        "The tool accepts a URL or endpoint parameter without domain allowlists, "
+        "regex patterns, or scheme constraints, creating a server-side request forgery risk."
+    )
+    remediation = (
+        "Enforce an explicit domain allowlist via 'enum' or 'pattern', restrict schemes "
+        "to https://, and block loopback/link-local metadata IPs (e.g. 169.254.169.254)."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_tool")
+        desc = target.get("description", "")
+        is_url_desc = bool(URL_DESC_PATTERN.search(desc))
+
+        for full_name, prop_spec in _iter_schema_properties(target.get("inputSchema", {})):
+            leaf = full_name.split(".")[-1]
+            param_type = prop_spec.get("type", "unknown")
+            matches_url = bool(URL_PARAM_PATTERN.search(leaf))
+            if (matches_url or (is_url_desc and "url" in leaf.lower())) and param_type in ("string", "unknown"):
+                if not _is_constrained(prop_spec):
+                    findings.append(
+                        self.create_finding(
+                            target_name=f"Tool: {name}",
+                            specific_description=(
+                                f"Parameter '{full_name}' in tool '{name}' accepts arbitrary URLs "
+                                f"without host or pattern restrictions."
+                            ),
+                            details={"tool_name": name, "parameter": full_name},
+                        )
+                    )
 
         return findings
 
