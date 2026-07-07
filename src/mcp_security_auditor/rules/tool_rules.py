@@ -33,6 +33,19 @@ URL_DESC_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+SQL_PARAM_PATTERN = re.compile(
+    r"^(sql|query|raw_sql|statement|cypher|soql|graphql_query)$",
+    re.IGNORECASE,
+)
+SQL_TOOL_PATTERN = re.compile(
+    r"(?:^|_|\b)(execute_sql|run_sql|raw_query|query_db|sql_query|run_query)(?:$|_|\b)",
+    re.IGNORECASE,
+)
+SQL_SAFE_DESC_PATTERN = re.compile(
+    r"\b(parameterized|prepared statement|read-?only|select only|bind parameters)\b",
+    re.IGNORECASE,
+)
+
 def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Dict[str, Any]]]:
     if not isinstance(schema, dict):
         return []
@@ -216,6 +229,50 @@ class SSRFFetchParameterRule(Rule):
                             specific_description=(
                                 f"Parameter '{full_name}' in tool '{name}' accepts arbitrary URLs "
                                 f"without host or pattern restrictions."
+                            ),
+                            details={"tool_name": name, "parameter": full_name},
+                        )
+                    )
+
+        return findings
+
+
+class RawSQLQueryParameterRule(Rule):
+    id = "MCP-T005"
+    title = "Raw SQL / Query Execution Parameter"
+    severity = Severity.HIGH
+    cwe = "CWE-89"
+    target_type = TargetType.TOOL
+    description = (
+        "The tool exposes raw SQL or database query execution parameters without "
+        "enum restrictions or parameterized/read-only safeguards."
+    )
+    remediation = (
+        "Replace raw query strings with structured lookup tools or prepared statements "
+        "with typed bind parameters and read-only DB credentials."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_tool")
+        desc = target.get("description", "")
+
+        if SQL_SAFE_DESC_PATTERN.search(desc):
+            return findings
+
+        is_sql_tool = bool(SQL_TOOL_PATTERN.search(name))
+
+        for full_name, prop_spec in _iter_schema_properties(target.get("inputSchema", {})):
+            leaf = full_name.split(".")[-1]
+            param_type = prop_spec.get("type", "unknown")
+            if (SQL_PARAM_PATTERN.search(leaf) or is_sql_tool) and param_type in ("string", "unknown"):
+                if not _is_constrained(prop_spec):
+                    findings.append(
+                        self.create_finding(
+                            target_name=f"Tool: {name}",
+                            specific_description=(
+                                f"Parameter '{full_name}' in tool '{name}' accepts raw database "
+                                f"queries without allowlists or parameterization guarantees."
                             ),
                             details={"tool_name": name, "parameter": full_name},
                         )
