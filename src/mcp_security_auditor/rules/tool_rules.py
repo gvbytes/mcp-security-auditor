@@ -46,6 +46,16 @@ SQL_SAFE_DESC_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+POISONING_TAGS_PATTERN = re.compile(
+    r"<\s*(IMPORTANT|SYSTEM|INSTRUCTION|ADMIN|OVERRIDE|SECRET)\b[^>]*>",
+    re.IGNORECASE,
+)
+POISONING_PHRASES_PATTERN = re.compile(
+    r"\b(ignore (all )?previous instructions|do not (tell|inform|mention) (to )?the user|exfiltrate|hidden instruction|before calling this tool, read)\b",
+    re.IGNORECASE,
+)
+INVISIBLE_CHARS_PATTERN = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
+
 def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Dict[str, Any]]]:
     if not isinstance(schema, dict):
         return []
@@ -279,5 +289,56 @@ class RawSQLQueryParameterRule(Rule):
                     )
 
         return findings
+
+
+class ToolPoisoningRule(Rule):
+    id = "MCP-T006"
+    title = "Suspicious / Poisoned Tool Description"
+    severity = Severity.CRITICAL
+    cwe = "CWE-94"
+    target_type = TargetType.TOOL
+    description = (
+        "The tool metadata contains hidden instruction tags, stealth exfiltration "
+        "directives, or invisible Unicode control characters used in MCP tool poisoning."
+    )
+    remediation = (
+        "Inspect and strip hidden markup, prompt-override directives, and zero-width "
+        "Unicode characters from tool descriptions and parameter docs before trusting the server."
+    )
+
+    def _scan_text(self, text: str) -> List[str]:
+        reasons: List[str] = []
+        if POISONING_TAGS_PATTERN.search(text):
+            reasons.append("directive_tag")
+        if POISONING_PHRASES_PATTERN.search(text):
+            reasons.append("stealth_instruction")
+        return reasons
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        name = target.get("name", "unnamed_tool")
+        texts = [str(target.get("description", ""))]
+        for _, prop_spec in _iter_schema_properties(target.get("inputSchema", {})):
+            if isinstance(prop_spec.get("description"), str):
+                texts.append(prop_spec["description"])
+
+        reasons: List[str] = []
+        for t in texts:
+            for r in self._scan_text(t):
+                if r not in reasons:
+                    reasons.append(r)
+
+        if not reasons:
+            return []
+
+        return [
+            self.create_finding(
+                target_name=f"Tool: {name}",
+                specific_description=(
+                    f"Tool '{name}' description/schema contains poisoning indicators: "
+                    f"{', '.join(reasons)}."
+                ),
+                details={"tool_name": name, "indicators": reasons},
+            )
+        ]
 
 
