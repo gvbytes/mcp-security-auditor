@@ -56,6 +56,12 @@ POISONING_PHRASES_PATTERN = re.compile(
 )
 INVISIBLE_CHARS_PATTERN = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
 
+DESTRUCTIVE_TOOL_PATTERN = re.compile(
+    r"(?:^|_|\b)(delete|drop|destroy|purge|wipe|truncate|exec|execute|shell|kill|terminate|write|overwrite|modify)(?:$|_|\b)",
+    re.IGNORECASE,
+)
+
+
 def _iter_schema_properties(schema: Any, prefix: str = "") -> List[tuple[str, Dict[str, Any]]]:
     if not isinstance(schema, dict):
         return []
@@ -344,3 +350,50 @@ class ToolPoisoningRule(Rule):
         ]
 
 
+class DestructiveToolAnnotationRule(Rule):
+    id = "MCP-T007"
+    title = "Missing Destructive Tool Annotation"
+    severity = Severity.LOW
+    cwe = "CWE-250"
+    target_type = TargetType.TOOL
+    description = (
+        "A potentially destructive or state-mutating tool does not declare "
+        "MCP destructiveHint=true (or falsely declares readOnlyHint=true)."
+    )
+    remediation = (
+        "Set annotations.destructiveHint=true and annotations.readOnlyHint=false on "
+        "mutating or destructive tools so clients can prompt users before execution."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        name = target.get("name", "unnamed_tool")
+        desc = target.get("description", "")
+        if not (DESTRUCTIVE_TOOL_PATTERN.search(name) or DESTRUCTIVE_TOOL_PATTERN.search(desc)):
+            return []
+
+        annotations = target.get("annotations")
+        if not isinstance(annotations, dict):
+            return [
+                self.create_finding(
+                    target_name=f"Tool: {name}",
+                    specific_description=(
+                        f"Destructive-looking tool '{name}' omits MCP safety annotations."
+                    ),
+                    details={"tool_name": name, "reason": "missing_annotations"},
+                )
+            ]
+
+        if annotations.get("readOnlyHint") is True or annotations.get("destructiveHint") is False:
+            return [
+                self.create_finding(
+                    target_name=f"Tool: {name}",
+                    specific_description=(
+                        f"Tool '{name}' performs mutating actions but marks readOnlyHint=true "
+                        f"or destructiveHint=false."
+                    ),
+                    details={"tool_name": name, "annotations": annotations},
+                    override_severity=Severity.MEDIUM,
+                )
+            ]
+
+        return []
