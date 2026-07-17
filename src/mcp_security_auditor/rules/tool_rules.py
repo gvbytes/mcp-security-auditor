@@ -312,6 +312,8 @@ class ToolPoisoningRule(Rule):
             reasons.append("directive_tag")
         if POISONING_PHRASES_PATTERN.search(text):
             reasons.append("stealth_instruction")
+        if INVISIBLE_CHARS_PATTERN.search(text):
+            reasons.append("invisible_unicode")
         return reasons
 
     def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
