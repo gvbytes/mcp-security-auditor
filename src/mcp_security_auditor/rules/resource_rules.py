@@ -32,7 +32,7 @@ class SensitiveResourceExposureRule(Rule):
     def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
         findings: List[Finding] = []
         name = target.get("name", "unnamed_resource")
-        uri = target.get("uri", "")
+        uri = target.get("uri", "") or target.get("uriTemplate", "")
 
         decoded_uri = unquote(uri)
         path = urlparse(decoded_uri).path or decoded_uri
