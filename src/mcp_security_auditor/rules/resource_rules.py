@@ -14,6 +14,12 @@ SENSITIVE_PATTERNS = [
     (re.compile(r"(credentials\.json|client_secrets\.json|service_account.*\.json)$", re.IGNORECASE), "API or service account credential"),
 ]
 
+ROOT_FILESYSTEM_PATTERNS = [
+    re.compile(r"^file:///(etc|root|var|private|proc|sys)(/.*)?$", re.IGNORECASE),
+    re.compile(r"^file:///?$", re.IGNORECASE),
+    re.compile(r"^file:///[a-zA-Z]:/?$", re.IGNORECASE),
+]
+
 class SensitiveResourceExposureRule(Rule):
     id = "MCP-R001"
     title = "Sensitive Credential or Configuration File Exposure"
@@ -46,6 +52,42 @@ class SensitiveResourceExposureRule(Rule):
                             f"Resource '{name}' ({uri}) references a sensitive path: {label}."
                         ),
                         details={"resource_name": name, "uri": uri, "category": label},
+                    )
+                )
+                break
+
+        return findings
+
+
+class RootFilesystemExposureRule(Rule):
+    id = "MCP-R002"
+    title = "Root or System Filesystem Resource Exposure"
+    severity = Severity.MEDIUM
+    cwe = "CWE-552"
+    target_type = TargetType.RESOURCE
+    description = (
+        "The server exposes the root filesystem or sensitive OS directories, granting "
+        "broad read access across the host."
+    )
+    remediation = (
+        "Constrain resource roots to explicit workspace subdirectories."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_resource")
+        uri = target.get("uri", "") or target.get("uriTemplate", "")
+        decoded_uri = unquote(uri)
+
+        for pattern in ROOT_FILESYSTEM_PATTERNS:
+            if pattern.search(decoded_uri):
+                findings.append(
+                    self.create_finding(
+                        target_name=f"Resource: {name}",
+                        specific_description=(
+                            f"Resource '{name}' exposes a broad system or root path: '{uri}'."
+                        ),
+                        details={"resource_name": name, "uri": uri},
                     )
                 )
                 break
