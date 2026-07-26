@@ -20,6 +20,9 @@ ROOT_FILESYSTEM_PATTERNS = [
     re.compile(r"^file:///[a-zA-Z]:/?$", re.IGNORECASE),
 ]
 
+TRAVERSAL_PATTERN = re.compile(r"(\.\./|\.\.\\|%2e%2e%2f|%2e%2e/|\.\.$)", re.IGNORECASE)
+UNCONSTRAINED_TEMPLATE = re.compile(r"^file:///(?:\{[^\}]+\}|\*[^\/]*)$", re.IGNORECASE)
+
 class SensitiveResourceExposureRule(Rule):
     id = "MCP-R001"
     title = "Sensitive Credential or Configuration File Exposure"
@@ -91,6 +94,42 @@ class RootFilesystemExposureRule(Rule):
                     )
                 )
                 break
+
+        return findings
+
+
+class PathTraversalResourceRule(Rule):
+    id = "MCP-R003"
+    title = "Path Traversal Sequence in Resource URI"
+    severity = Severity.HIGH
+    cwe = "CWE-22"
+    target_type = TargetType.RESOURCE
+    description = (
+        "The resource URI or URI template contains path traversal sequences or "
+        "unconstrained root wildcards."
+    )
+    remediation = (
+        "Canonicalize resource URIs, reject relative traversal segments, and validate "
+        "URI template parameters against an allowlist."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        findings: List[Finding] = []
+        name = target.get("name", "unnamed_resource")
+        uri = target.get("uri", "") or target.get("uriTemplate", "")
+        decoded_uri = unquote(uri)
+
+        if TRAVERSAL_PATTERN.search(decoded_uri) or UNCONSTRAINED_TEMPLATE.search(decoded_uri):
+            findings.append(
+                self.create_finding(
+                    target_name=f"Resource: {name}",
+                    specific_description=(
+                        f"Resource '{name}' contains directory traversal sequences or unconstrained "
+                        f"root wildcards in its URI: '{uri}'."
+                    ),
+                    details={"resource_name": name, "uri": uri},
+                )
+            )
 
         return findings
 
