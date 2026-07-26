@@ -23,6 +23,10 @@ ROOT_FILESYSTEM_PATTERNS = [
 TRAVERSAL_PATTERN = re.compile(r"(\.\./|\.\.\\|%2e%2e%2f|%2e%2e/|\.\.$)", re.IGNORECASE)
 UNCONSTRAINED_TEMPLATE = re.compile(r"^file:///(?:\{[^\}]+\}|\*[^\/]*)$", re.IGNORECASE)
 
+CLEARTEXT_SCHEMES = {"http", "ftp", "ws"}
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
 class SensitiveResourceExposureRule(Rule):
     id = "MCP-R001"
     title = "Sensitive Credential or Configuration File Exposure"
@@ -134,3 +138,36 @@ class PathTraversalResourceRule(Rule):
         return findings
 
 
+class InsecureRemoteResourceRule(Rule):
+    id = "MCP-R004"
+    title = "Cleartext Remote Resource Transport"
+    severity = Severity.MEDIUM
+    cwe = "CWE-319"
+    target_type = TargetType.RESOURCE
+    description = (
+        "A remote resource uses an unencrypted transport scheme (http://, ftp://, ws://), "
+        "exposing fetched context to interception or tampering."
+    )
+    remediation = (
+        "Switch remote resource URIs to encrypted schemes (https://, wss://)."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        name = target.get("name", "unnamed_resource")
+        uri = target.get("uri", "") or target.get("uriTemplate", "")
+        parsed = urlparse(uri)
+
+        scheme = parsed.scheme.lower()
+        host = (parsed.hostname or "").lower()
+        if scheme in CLEARTEXT_SCHEMES and host and host not in LOCAL_HOSTS:
+            return [
+                self.create_finding(
+                    target_name=f"Resource: {name}",
+                    specific_description=(
+                        f"Resource '{name}' uses cleartext '{scheme}://' transport to '{host}'."
+                    ),
+                    details={"resource_name": name, "uri": uri, "scheme": scheme},
+                )
+            ]
+
+        return []
