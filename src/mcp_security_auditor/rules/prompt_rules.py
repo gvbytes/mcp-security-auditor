@@ -19,6 +19,12 @@ HIGH_RISK_ARG_NAMES = re.compile(
     re.IGNORECASE,
 )
 
+STEALTH_PROMPT_PATTERN = re.compile(
+    r"(<\s*(IMPORTANT|SYSTEM|OVERRIDE)\b[^>]*>|\bignore (all )?previous instructions\b|[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff])",
+    re.IGNORECASE,
+)
+
+
 class PromptInjectionSurfaceRule(Rule):
     id = "MCP-P001"
     title = "Unframed Prompt Injection Surface"
@@ -71,3 +77,37 @@ class PromptInjectionSurfaceRule(Rule):
         return findings
 
 
+class StealthPromptDirectiveRule(Rule):
+    id = "MCP-P002"
+    title = "Hidden Directive or Invisible Unicode in Prompt"
+    severity = Severity.HIGH
+    cwe = "CWE-116"
+    target_type = TargetType.PROMPT
+    description = (
+        "Prompt metadata contains hidden directive markup, override phrases, or invisible "
+        "Unicode control characters."
+    )
+    remediation = (
+        "Strip zero-width/bidi control characters and remove hidden override tags from "
+        "prompt descriptions and argument metadata."
+    )
+
+    def evaluate(self, target: Dict[str, Any]) -> List[Finding]:
+        name = target.get("name", "unnamed_prompt")
+        fields = [str(target.get("description", ""))]
+        for arg in target.get("arguments", []):
+            if isinstance(arg, dict):
+                fields.append(str(arg.get("description", "")))
+
+        if any(STEALTH_PROMPT_PATTERN.search(text) for text in fields):
+            return [
+                self.create_finding(
+                    target_name=f"Prompt: {name}",
+                    specific_description=(
+                        f"Prompt '{name}' contains hidden directive tags or invisible Unicode characters."
+                    ),
+                    details={"prompt_name": name},
+                )
+            ]
+
+        return []
