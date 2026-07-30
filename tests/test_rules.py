@@ -41,3 +41,19 @@ def test_command_execution_rule_flags_unconstrained():
     assert findings[0].details["parameter"] == "command"
     assert findings[0].target_type == TargetType.TOOL
 
+
+
+def test_command_execution_rule_allows_enum_constraints():
+    rule = UnrestrictedCommandExecutionRule()
+    target = {
+        "name": "git_safe_action",
+        "description": "Runs restricted git commands.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "enum": ["status", "diff", "branch"]},
+            },
+        },
+    }
+    assert len(rule.evaluate(target)) == 0
+
