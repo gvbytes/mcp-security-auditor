@@ -57,3 +57,30 @@ def test_command_execution_rule_allows_enum_constraints():
     }
     assert len(rule.evaluate(target)) == 0
 
+
+
+def test_file_modification_rule_nested_and_read_only():
+    rule = ArbitraryFileModificationRule()
+    target_vuln = {
+        "name": "delete_file",
+        "description": "Deletes target file.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "opts": {
+                    "type": "object",
+                    "properties": {"filepath": {"type": "string"}},
+                }
+            },
+        },
+    }
+    target_safe = {
+        "name": "read_file_stats",
+        "description": "Reads file size without modification.",
+        "inputSchema": {"type": "object", "properties": {"filepath": {"type": "string"}}},
+    }
+    findings = rule.evaluate(target_vuln)
+    assert len(findings) == 1
+    assert findings[0].details["parameter"] == "opts.filepath"
+    assert len(rule.evaluate(target_safe)) == 0
+
