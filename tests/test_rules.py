@@ -84,3 +84,23 @@ def test_file_modification_rule_nested_and_read_only():
     assert findings[0].details["parameter"] == "opts.filepath"
     assert len(rule.evaluate(target_safe)) == 0
 
+
+
+def test_unbounded_schema_validation_rule():
+    rule = UnboundedSchemaValidationRule()
+    target = {
+        "name": "untyped_tool",
+        "inputSchema": {
+            "properties": {
+                "valid_param": {"type": "string"},
+                "union_param": {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+                "bad_param": {"description": "Missing type"},
+            },
+        },
+    }
+    findings = rule.evaluate(target)
+    assert len(findings) == 1
+    assert findings[0].rule_id == "MCP-T003"
+    assert findings[0].severity == Severity.LOW
+    assert findings[0].details["parameter"] == "bad_param"
+
