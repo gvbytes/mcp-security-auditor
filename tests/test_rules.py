@@ -124,3 +124,21 @@ def test_ssrf_fetch_rule():
     assert rule.evaluate(vuln)[0].rule_id == "MCP-T004"
     assert len(rule.evaluate(safe)) == 0
 
+
+
+def test_raw_sql_rule():
+    rule = RawSQLQueryParameterRule()
+    vuln = {
+        "name": "execute_sql",
+        "description": "Run SQL against warehouse.",
+        "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}},
+    }
+    safe = {
+        "name": "query_db",
+        "description": "Runs read-only parameterized prepared statement queries.",
+        "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}},
+    }
+    assert len(rule.evaluate(vuln)) == 1
+    assert rule.evaluate(vuln)[0].rule_id == "MCP-T005"
+    assert len(rule.evaluate(safe)) == 0
+
