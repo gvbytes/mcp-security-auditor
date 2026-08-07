@@ -104,3 +104,23 @@ def test_unbounded_schema_validation_rule():
     assert findings[0].severity == Severity.LOW
     assert findings[0].details["parameter"] == "bad_param"
 
+
+
+def test_ssrf_fetch_rule():
+    rule = SSRFFetchParameterRule()
+    vuln = {
+        "name": "web_fetch",
+        "description": "Fetch URL contents.",
+        "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}},
+    }
+    safe = {
+        "name": "api_fetch",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"url": {"type": "string", "pattern": "^https://api\\.example\\.com/"}},
+        },
+    }
+    assert len(rule.evaluate(vuln)) == 1
+    assert rule.evaluate(vuln)[0].rule_id == "MCP-T004"
+    assert len(rule.evaluate(safe)) == 0
+
