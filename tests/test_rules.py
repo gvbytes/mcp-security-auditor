@@ -172,3 +172,22 @@ def test_tool_poisoning_rule():
     assert "invisible_unicode" in f2[0].details["indicators"]
     assert len(rule.evaluate(clean)) == 0
 
+
+
+def test_destructive_annotation_rule():
+    rule = DestructiveToolAnnotationRule()
+    missing = {"name": "delete_user", "description": "Delete user account."}
+    misleading = {
+        "name": "drop_table",
+        "description": "Drop table.",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False},
+    }
+    safe = {
+        "name": "delete_user",
+        "description": "Delete user account.",
+        "annotations": {"readOnlyHint": False, "destructiveHint": True},
+    }
+    assert rule.evaluate(missing)[0].severity == Severity.LOW
+    assert rule.evaluate(misleading)[0].severity == Severity.MEDIUM
+    assert len(rule.evaluate(safe)) == 0
+
