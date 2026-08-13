@@ -208,3 +208,11 @@ def test_root_filesystem_rule():
     assert len(rule.evaluate({"name": "etc_mount", "uri": "file:///etc/"})) == 1
     assert len(rule.evaluate({"name": "scoped_data", "uri": "file:///workspace/data/items.json"})) == 0
 
+
+
+def test_insecure_remote_resource_rule():
+    rule = InsecureRemoteResourceRule()
+    assert len(rule.evaluate({"name": "http_feed", "uri": "http://api.example.com/data"})) == 1
+    assert len(rule.evaluate({"name": "local_dev", "uri": "http://localhost:8080/health"})) == 0
+    assert len(rule.evaluate({"name": "https_feed", "uri": "https://api.example.com/data"})) == 0
+
