@@ -191,3 +191,12 @@ def test_destructive_annotation_rule():
     assert rule.evaluate(misleading)[0].severity == Severity.MEDIUM
     assert len(rule.evaluate(safe)) == 0
 
+
+
+def test_sensitive_resource_rule():
+    rule = SensitiveResourceExposureRule()
+    assert len(rule.evaluate({"name": "app_env", "uri": "file:///var/app/.env"})) == 1
+    assert len(rule.evaluate({"name": "system_users", "uri": "file:///etc/passwd"})) == 1
+    assert len(rule.evaluate({"name": "deploy_key", "uri": "file:///root/.ssh/id_rsa"})) == 1
+    assert len(rule.evaluate({"name": "logo", "uri": "file:///public/logo.png"})) == 0
+
