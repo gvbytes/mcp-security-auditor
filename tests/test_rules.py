@@ -200,3 +200,11 @@ def test_sensitive_resource_rule():
     assert len(rule.evaluate({"name": "deploy_key", "uri": "file:///root/.ssh/id_rsa"})) == 1
     assert len(rule.evaluate({"name": "logo", "uri": "file:///public/logo.png"})) == 0
 
+
+
+def test_root_filesystem_rule():
+    rule = RootFilesystemExposureRule()
+    assert len(rule.evaluate({"name": "root_mount", "uri": "file:///"})) == 1
+    assert len(rule.evaluate({"name": "etc_mount", "uri": "file:///etc/"})) == 1
+    assert len(rule.evaluate({"name": "scoped_data", "uri": "file:///workspace/data/items.json"})) == 0
+
