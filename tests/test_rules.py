@@ -248,3 +248,12 @@ def test_prompt_injection_and_stealth_rules():
     assert len(r2.evaluate(stealth_prompt)) == 1
     assert len(r2.evaluate(safe_prompt)) == 0
 
+
+
+def test_path_traversal_resource_rule():
+    rule = PathTraversalResourceRule()
+    assert len(rule.evaluate({"name": "escape", "uri": "file:///workspace/data/../../etc/shadow"})) == 1
+    assert len(rule.evaluate({"name": "encoded", "uri": "file:///workspace/%2e%2e%2fprivate"})) == 1
+    assert len(rule.evaluate({"name": "wildcard", "uriTemplate": "file:///{path}"})) == 1
+    assert len(rule.evaluate({"name": "safe", "uri": "file:///workspace/docs/guide.md"})) == 0
+
