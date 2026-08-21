@@ -257,3 +257,24 @@ def test_path_traversal_resource_rule():
     assert len(rule.evaluate({"name": "wildcard", "uriTemplate": "file:///{path}"})) == 1
     assert len(rule.evaluate({"name": "safe", "uri": "file:///workspace/docs/guide.md"})) == 0
 
+
+
+def test_rule_registry_suppressions_and_min_severity():
+    tool = {
+        "name": "exec_cmd",
+        "description": "Runs arbitrary shell commands.",
+        "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}}},
+    }
+
+    normal_reg = create_default_registry()
+    assert len(normal_reg.evaluate_tools([tool])) >= 1
+
+    suppressed_reg = create_default_registry(ignore_rules={"MCP-T001", "MCP-T007"})
+    assert len(suppressed_reg.evaluate_tools([tool])) == 0
+
+    excluded_reg = create_default_registry(exclude_tools={"exec_cmd"})
+    assert len(excluded_reg.evaluate_tools([tool])) == 0
+
+    high_only = create_default_registry(min_severity=Severity.HIGH)
+    assert all(f.severity >= Severity.HIGH for f in high_only.evaluate_tools([tool]))
+
