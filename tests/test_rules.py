@@ -278,3 +278,10 @@ def test_rule_registry_suppressions_and_min_severity():
     high_only = create_default_registry(min_severity=Severity.HIGH)
     assert all(f.severity >= Severity.HIGH for f in high_only.evaluate_tools([tool]))
 
+
+
+def test_command_execution_rule_allows_const():
+    rule = UnrestrictedCommandExecutionRule()
+    target = {"name": "fixed_cmd", "inputSchema": {"type": "object", "properties": {"command": {"type": "string", "const": "uptime"}}}}
+    assert len(rule.evaluate(target)) == 0
+
