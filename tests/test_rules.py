@@ -298,3 +298,9 @@ def test_root_filesystem_windows_drive():
     rule = RootFilesystemExposureRule()
     assert len(rule.evaluate({"name": "win_c", "uri": "file:///C:/"})) == 1
 
+
+
+def test_sensitive_resource_uri_template():
+    rule = SensitiveResourceExposureRule()
+    assert len(rule.evaluate({"name": "secret_tpl", "uriTemplate": "file:///app/{env}/.env.local"})) == 1
+
