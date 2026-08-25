@@ -304,3 +304,9 @@ def test_sensitive_resource_uri_template():
     rule = SensitiveResourceExposureRule()
     assert len(rule.evaluate({"name": "secret_tpl", "uriTemplate": "file:///app/{env}/.env.local"})) == 1
 
+
+
+def test_insecure_remote_ftp_scheme():
+    rule = InsecureRemoteResourceRule()
+    assert len(rule.evaluate({"name": "ftp_dump", "uri": "ftp://files.example.org/data.csv"})) == 1
+
