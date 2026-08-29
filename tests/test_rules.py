@@ -317,3 +317,10 @@ def test_stealth_prompt_unicode_in_argument():
     p = {"name": "fmt", "description": "Format text", "arguments": [{"name": "body", "description": "Input\u202ehidden"}]}
     assert len(rule.evaluate(p)) == 1
 
+
+
+def test_ssrf_webhook_parameter():
+    rule = SSRFFetchParameterRule()
+    t = {"name": "notify", "inputSchema": {"type": "object", "properties": {"webhook": {"type": "string"}}}}
+    assert len(rule.evaluate(t)) == 1
+
