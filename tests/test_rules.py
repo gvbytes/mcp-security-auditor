@@ -310,3 +310,10 @@ def test_insecure_remote_ftp_scheme():
     rule = InsecureRemoteResourceRule()
     assert len(rule.evaluate({"name": "ftp_dump", "uri": "ftp://files.example.org/data.csv"})) == 1
 
+
+
+def test_stealth_prompt_unicode_in_argument():
+    rule = StealthPromptDirectiveRule()
+    p = {"name": "fmt", "description": "Format text", "arguments": [{"name": "body", "description": "Input\u202ehidden"}]}
+    assert len(rule.evaluate(p)) == 1
+
