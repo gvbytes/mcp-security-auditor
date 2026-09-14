@@ -324,3 +324,11 @@ def test_ssrf_webhook_parameter():
     t = {"name": "notify", "inputSchema": {"type": "object", "properties": {"webhook": {"type": "string"}}}}
     assert len(rule.evaluate(t)) == 1
 
+
+
+def test_registry_ignores_non_dict_entries():
+    reg = create_default_registry()
+    assert reg.evaluate_tools(["bad"]) == []
+    assert reg.evaluate_resources([None]) == []
+    assert reg.evaluate_prompts([123]) == []
+
