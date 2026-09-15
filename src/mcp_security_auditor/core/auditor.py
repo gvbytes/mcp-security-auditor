@@ -22,6 +22,37 @@ class MCPSecurityAuditor:
         self.env = env
         self.registry = registry or create_default_registry()
 
+    def audit_snapshot(
+        self,
+        manifest: Dict[str, Any],
+        server_info: Optional[ServerMetadata] = None,
+    ) -> AuditReport:
+        start = time.perf_counter()
+        meta = server_info or ServerMetadata(
+            name=str(manifest.get("name", "Static Manifest")),
+            version=str(manifest.get("version", "0.0.0")),
+            protocol_version=str(manifest.get("protocolVersion", "2024-11-05")),
+            capabilities=manifest.get("capabilities", {}),
+        )
+
+        tools = manifest.get("tools", [])
+        resources = manifest.get("resources", []) + manifest.get("resourceTemplates", [])
+        prompts = manifest.get("prompts", [])
+
+        findings: List[Finding] = []
+        findings.extend(self.registry.evaluate_tools(tools))
+        findings.extend(self.registry.evaluate_resources(resources))
+        findings.extend(self.registry.evaluate_prompts(prompts))
+
+        return AuditReport(
+            server_info=meta,
+            findings=findings,
+            tools_count=len(tools),
+            resources_count=len(resources),
+            prompts_count=len(prompts),
+            duration_seconds=time.perf_counter() - start,
+        )
+
     async def audit(self) -> AuditReport:
         start = time.perf_counter()
         client = MCPClient(self.command, timeout=self.timeout, env=self.env)
