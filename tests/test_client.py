@@ -173,3 +173,22 @@ async def test_mcp_security_auditor_end_to_end():
     rule_ids = {f.rule_id for f in report.findings}
     assert "MCP-T001" in rule_ids
     assert "MCP-R001" in rule_ids
+
+
+def test_audit_snapshot_offline():
+    manifest = {
+        "name": "SnapshotServer",
+        "version": "0.1.0",
+        "tools": [
+            {
+                "name": "fetch_page",
+                "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}},
+            }
+        ],
+        "resources": [{"name": "remote", "uri": "http://example.com/feed.json"}],
+        "prompts": [],
+    }
+    report = MCPSecurityAuditor().audit_snapshot(manifest)
+    rule_ids = {f.rule_id for f in report.findings}
+    assert "MCP-T004" in rule_ids
+    assert "MCP-R004" in rule_ids
