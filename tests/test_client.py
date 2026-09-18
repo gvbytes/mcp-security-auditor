@@ -1,8 +1,12 @@
+import json
 import sys
 from pathlib import Path
 import pytest
 
+from mcp_security_auditor.cli import extract_server_specs_from_config, extract_servers_from_config
+from mcp_security_auditor.core.auditor import MCPSecurityAuditor
 from mcp_security_auditor.core.client import MCPClient, MCPClientError
+from mcp_security_auditor.core.models import Severity
 
 MOCK_SERVER_SCRIPT = str(Path(__file__).resolve().parent / "mock_server.py")
 CMD = f"{sys.executable} {MOCK_SERVER_SCRIPT}"
@@ -150,3 +154,22 @@ async def test_mcp_client_pagination_and_cycle_guard(tmp_path):
     finally:
         await client.close()
 
+
+
+@pytest.mark.asyncio
+async def test_mcp_security_auditor_end_to_end():
+    auditor = MCPSecurityAuditor(CMD)
+    report = await auditor.audit()
+
+    assert report.server_info.name == "VulnerableMockMCPServer"
+    assert report.tools_count == 3
+    assert report.resources_count == 3
+    assert report.prompts_count == 2
+    assert report.has_findings
+
+    high_findings = [f for f in report.findings if f.severity == Severity.HIGH]
+    assert len(high_findings) >= 2
+
+    rule_ids = {f.rule_id for f in report.findings}
+    assert "MCP-T001" in rule_ids
+    assert "MCP-R001" in rule_ids
