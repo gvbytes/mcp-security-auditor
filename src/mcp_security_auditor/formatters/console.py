@@ -14,7 +14,7 @@ class ConsoleFormatter(BaseFormatter):
             return text
         return f"\033[{code}m{text}\033[0m"
 
-    def _severity_tag(self, severity: Severity) -> str:
+    def _severity_tag(self, severity: Severity, width: int = 0) -> str:
         color_map = {
             Severity.CRITICAL: "1;95",
             Severity.HIGH: "1;91",
@@ -23,7 +23,8 @@ class ConsoleFormatter(BaseFormatter):
             Severity.INFO: "1;90",
         }
         label = f"[{severity.value}]"
-        return self._color(label, color_map.get(severity, "0"))
+        padded = f"{label:<{width}}" if width else label
+        return self._color(padded, color_map.get(severity, "0"))
 
     def format(self, report: AuditReport) -> str:
         lines: list[str] = []
@@ -66,7 +67,7 @@ class ConsoleFormatter(BaseFormatter):
         for sev in [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]:
             count = report.count_by_severity(sev)
             if count > 0:
-                lines.append(f"  {f"{self._severity_tag(sev):<12}"}: {count}")
+                lines.append(f"  {self._severity_tag(sev, width=12)}: {count}")
         lines.append(sep)
 
         return "\n".join(lines)
