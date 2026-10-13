@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List
 
+from mcp_security_auditor import __version__
 from mcp_security_auditor.core.models import AuditReport, Severity
 from mcp_security_auditor.formatters.base import BaseFormatter
 
@@ -33,6 +34,9 @@ class SarifFormatter(BaseFormatter):
         for finding in report.findings:
             if finding.rule_id not in rules_map:
                 tags = ["security", "mcp", finding.target_type.value]
+                if finding.cwe:
+                    tags.append(f"external/cwe/{finding.cwe.lower()}")
+
                 rules_map[finding.rule_id] = {
                     "id": finding.rule_id,
                     "name": finding.title.replace(" ", ""),
@@ -45,7 +49,7 @@ class SarifFormatter(BaseFormatter):
                     "properties": {
                         "tags": tags,
                         "precision": "high",
-                        "security-severity": "8.0" if finding.severity == Severity.HIGH else "5.0",
+                        "security-severity": _SARIF_SCORES.get(finding.severity, "5.0"),
                     },
                 }
 
@@ -75,7 +79,7 @@ class SarifFormatter(BaseFormatter):
                     "tool": {
                         "driver": {
                             "name": "mcp-security-auditor",
-                            "version": "0.1.0",
+                            "version": __version__,
                             "informationUri": "https://github.com/gvbytes/mcp-security-auditor",
                             "rules": list(rules_map.values()),
                         }
