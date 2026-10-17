@@ -61,3 +61,14 @@ def test_console_formatter():
     assert "[CRITICAL]  : 1" in output
     assert "[HIGH]      : 1" in output
 
+
+
+def test_json_formatter():
+    report = _create_sample_report()
+    parsed = json.loads(JsonFormatter().format(report))
+
+    assert parsed["server_info"]["name"] == "TestServer"
+    assert parsed["summary"]["total_findings"] == 2
+    assert parsed["summary"]["critical"] == 1
+    assert parsed["summary"]["high"] == 1
+
