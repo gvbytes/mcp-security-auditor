@@ -72,3 +72,18 @@ def test_json_formatter():
     assert parsed["summary"]["critical"] == 1
     assert parsed["summary"]["high"] == 1
 
+
+
+def test_sarif_formatter():
+    report = _create_sample_report()
+    sarif = json.loads(SarifFormatter().format(report))
+
+    assert sarif["version"] == "2.1.0"
+    assert "$schema" in sarif
+    driver = sarif["runs"][0]["tool"]["driver"]
+    assert driver["name"] == "mcp-security-auditor"
+    rules = {r["id"]: r for r in driver["rules"]}
+    assert rules["MCP-T006"]["properties"]["security-severity"] == "9.5"
+    assert rules["MCP-T001"]["properties"]["security-severity"] == "8.0"
+    assert "external/cwe/cwe-78" in rules["MCP-T001"]["properties"]["tags"]
+
