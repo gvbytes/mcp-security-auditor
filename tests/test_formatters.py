@@ -87,3 +87,14 @@ def test_sarif_formatter():
     assert rules["MCP-T001"]["properties"]["security-severity"] == "8.0"
     assert "external/cwe/cwe-78" in rules["MCP-T001"]["properties"]["tags"]
 
+
+
+def test_markdown_formatter():
+    report = _create_sample_report()
+    md = MarkdownFormatter().format(report)
+
+    assert "# MCP Security Audit: TestServer" in md
+    assert "| `MCP-T006` | **CRITICAL** |" in md
+    assert "| `MCP-T001` | **HIGH** |" in md
+    assert "## Remediation Notes" in md
+
