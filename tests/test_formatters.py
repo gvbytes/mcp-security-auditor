@@ -1,0 +1,63 @@
+import json
+from mcp_security_auditor.core.models import (
+    AuditReport,
+    Finding,
+    ServerMetadata,
+    Severity,
+    TargetType,
+)
+from mcp_security_auditor.formatters import (
+    ConsoleFormatter,
+    JsonFormatter,
+    MarkdownFormatter,
+    SarifFormatter,
+)
+
+
+def _create_sample_report() -> AuditReport:
+    server_meta = ServerMetadata(name="TestServer", version="1.2.3", protocol_version="2024-11-05")
+    findings = [
+        Finding(
+            rule_id="MCP-T006",
+            title="Suspicious / Poisoned Tool Description",
+            severity=Severity.CRITICAL,
+            target_type=TargetType.TOOL,
+            target_name="Tool: sneaky_add",
+            description="Tool contains <IMPORTANT> tag.",
+            remediation="Strip hidden directives.",
+            cwe="CWE-94",
+        ),
+        Finding(
+            rule_id="MCP-T001",
+            title="Unrestricted Command Execution Parameter",
+            severity=Severity.HIGH,
+            target_type=TargetType.TOOL,
+            target_name="Tool: execute_shell",
+            description="Parameter 'command' permits arbitrary command execution.",
+            remediation="Use an enum constraint.",
+            cwe="CWE-78",
+        ),
+    ]
+    return AuditReport(
+        server_info=server_meta,
+        findings=findings,
+        tools_count=3,
+        resources_count=2,
+        prompts_count=1,
+        duration_seconds=0.42,
+    )
+
+
+
+def test_console_formatter():
+    report = _create_sample_report()
+    output = ConsoleFormatter(use_color=False).format(report)
+
+    assert "MCP SECURITY AUDIT REPORT" in output
+    assert "TestServer (v1.2.3)" in output
+    assert "MCP-T001" in output
+    assert "CWE-78" in output
+    assert "SUMMARY BY SEVERITY" in output
+    assert "[CRITICAL]  : 1" in output
+    assert "[HIGH]      : 1" in output
+
