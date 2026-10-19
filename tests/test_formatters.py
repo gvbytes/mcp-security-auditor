@@ -98,3 +98,10 @@ def test_markdown_formatter():
     assert "| `MCP-T001` | **HIGH** |" in md
     assert "## Remediation Notes" in md
 
+
+
+def test_empty_report_console_and_markdown():
+    rep = AuditReport(ServerMetadata("CleanSrv", "1.0.0"), [], tools_count=1)
+    assert "Status: PASSED" in ConsoleFormatter(use_color=False).format(rep)
+    assert "Status:** PASSED" in MarkdownFormatter().format(rep)
+
