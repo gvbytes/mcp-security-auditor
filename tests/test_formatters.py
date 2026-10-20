@@ -113,3 +113,12 @@ def test_markdown_pipe_escaping():
     md = MarkdownFormatter().format(rep)
     assert "Tool: a\\|b" in md and "bad \\| desc" in md
 
+
+
+def test_sarif_medium_and_low_levels():
+    f_med = Finding("R1", "Med", Severity.MEDIUM, TargetType.TOOL, "a", "d", "r", "CWE-22")
+    f_low = Finding("R2", "Low", Severity.LOW, TargetType.TOOL, "b", "d", "r", "CWE-20")
+    sarif = json.loads(SarifFormatter().format(AuditReport(ServerMetadata("S"), [f_med, f_low])))
+    levels = {r["ruleId"]: r["level"] for r in sarif["runs"][0]["results"]}
+    assert levels["R1"] == "warning" and levels["R2"] == "note"
+
