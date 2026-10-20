@@ -105,3 +105,11 @@ def test_empty_report_console_and_markdown():
     assert "Status: PASSED" in ConsoleFormatter(use_color=False).format(rep)
     assert "Status:** PASSED" in MarkdownFormatter().format(rep)
 
+
+
+def test_markdown_pipe_escaping():
+    f = Finding("MCP-T001", "Cmd", Severity.HIGH, TargetType.TOOL, "Tool: a|b", "bad | desc", "fix", "CWE-78")
+    rep = AuditReport(ServerMetadata("S"), [f], tools_count=1)
+    md = MarkdownFormatter().format(rep)
+    assert "Tool: a\\|b" in md and "bad \\| desc" in md
+
