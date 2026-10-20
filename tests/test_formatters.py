@@ -122,3 +122,10 @@ def test_sarif_medium_and_low_levels():
     levels = {r["ruleId"]: r["level"] for r in sarif["runs"][0]["results"]}
     assert levels["R1"] == "warning" and levels["R2"] == "note"
 
+
+
+def test_json_formatter_custom_indent():
+    rep = _create_sample_report()
+    compact = JsonFormatter(indent=None).format(rep)
+    assert "\n" not in compact
+
