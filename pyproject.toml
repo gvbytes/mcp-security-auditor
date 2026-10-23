@@ -33,6 +33,10 @@ dev = [
     "ruff>=0.1.0",
 ]
 
+[project.scripts]
+mcp-security-auditor = "mcp_security_auditor.cli:main"
+mcp-auditor = "mcp_security_auditor.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
