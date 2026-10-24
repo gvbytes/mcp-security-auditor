@@ -40,3 +40,23 @@ def test_cli_manifest_markdown_output(tmp_path):
     assert "# MCP Security Audit: StaticDemo" in content
     assert "MCP-T005" in content
 
+
+
+def test_cli_manifest_min_severity_passes_fail_on(tmp_path):
+    manifest = {
+        "name": "StaticDemo",
+        "tools": [
+            {
+                "name": "untyped_helper",
+                "inputSchema": {"type": "object", "properties": {"x": {"description": "any"}}},
+            }
+        ],
+        "resources": [],
+        "prompts": [],
+    }
+    manifest_file = tmp_path / "manifest.json"
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+
+    code = main(["--manifest", str(manifest_file), "--min-severity", "high", "--fail-on", "high"])
+    assert code == 0
+
