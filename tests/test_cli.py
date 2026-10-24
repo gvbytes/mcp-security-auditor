@@ -1,0 +1,42 @@
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from mcp_security_auditor.cli import main, parse_args
+
+
+
+def test_cli_manifest_markdown_output(tmp_path):
+    manifest = {
+        "name": "StaticDemo",
+        "version": "1.0.0",
+        "tools": [
+            {
+                "name": "run_sql",
+                "inputSchema": {"type": "object", "properties": {"sql": {"type": "string"}}},
+            }
+        ],
+        "resources": [],
+        "prompts": [],
+    }
+    manifest_file = tmp_path / "manifest.json"
+    out_file = tmp_path / "report.md"
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+
+    code = main(
+        [
+            "--manifest",
+            str(manifest_file),
+            "--format",
+            "markdown",
+            "--fail-on",
+            "high",
+            "-o",
+            str(out_file),
+        ]
+    )
+    assert code == 1
+    content = out_file.read_text(encoding="utf-8")
+    assert "# MCP Security Audit: StaticDemo" in content
+    assert "MCP-T005" in content
+
