@@ -192,3 +192,25 @@ def test_audit_snapshot_offline():
     rule_ids = {f.rule_id for f in report.findings}
     assert "MCP-T004" in rule_ids
     assert "MCP-R004" in rule_ids
+
+
+def test_extract_servers_from_config(tmp_path):
+    cfg_file = tmp_path / "test_mcp_cfg.json"
+    cfg_data = {
+        "mcpServers": {
+            "mock": {
+                "command": "python3",
+                "args": ["mock_server.py", "--flag"],
+                "env": {"MCP_TOKEN": "dev123"},
+            }
+        }
+    }
+    cfg_file.write_text(json.dumps(cfg_data))
+
+    servers = extract_servers_from_config(cfg_file)
+    assert "mock" in servers
+    assert "mock_server.py" in servers["mock"]
+
+    specs = extract_server_specs_from_config(cfg_file)
+    assert specs["mock"][1] == {"MCP_TOKEN": "dev123"}
+
