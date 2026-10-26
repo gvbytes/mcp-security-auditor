@@ -67,3 +67,11 @@ def test_cli_cursor_flag_missing_config(tmp_path):
         code = main(["--cursor"])
     assert code == 2
 
+
+
+def test_cli_rejects_non_positive_timeout():
+    import pytest
+
+    with pytest.raises(SystemExit):
+        parse_args(["--manifest", "x.json", "--timeout", "0"])
+
