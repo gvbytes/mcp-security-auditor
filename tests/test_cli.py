@@ -60,3 +60,10 @@ def test_cli_manifest_min_severity_passes_fail_on(tmp_path):
     code = main(["--manifest", str(manifest_file), "--min-severity", "high", "--fail-on", "high"])
     assert code == 0
 
+
+
+def test_cli_cursor_flag_missing_config(tmp_path):
+    with patch("mcp_security_auditor.cli.Path.home", return_value=tmp_path):
+        code = main(["--cursor"])
+    assert code == 2
+
