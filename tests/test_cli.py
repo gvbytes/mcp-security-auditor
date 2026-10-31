@@ -75,3 +75,11 @@ def test_cli_rejects_non_positive_timeout():
     with pytest.raises(SystemExit):
         parse_args(["--manifest", "x.json", "--timeout", "0"])
 
+
+
+def test_cli_loads_mcpauditor_json(tmp_path, monkeypatch):
+    from mcp_security_auditor.cli import load_local_config
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".mcpauditor.json").write_text('{"fail_on": "critical"}')
+    assert load_local_config()["fail_on"] == "critical"
+
