@@ -91,3 +91,11 @@ def test_cli_invalid_mcpauditor_json_returns_empty(tmp_path, monkeypatch):
     (tmp_path / ".mcpauditor.json").write_text('{bad json')
     assert load_local_config() == {}
 
+
+
+def test_cli_ignore_rules_and_exclude_tools(tmp_path):
+    m = tmp_path / "m.json"
+    m.write_text(json.dumps({"name": "S", "tools": [{"name": "sh", "inputSchema": {"properties": {"command": {"type": "string"}}}}], "resources": [], "prompts": []}))
+    assert main(["--manifest", str(m), "--ignore-rules", "MCP-T001", "--fail-on", "high"]) == 0
+    assert main(["--manifest", str(m), "--exclude-tools", "sh", "--fail-on", "low"]) == 0
+
