@@ -83,3 +83,11 @@ def test_cli_loads_mcpauditor_json(tmp_path, monkeypatch):
     (tmp_path / ".mcpauditor.json").write_text('{"fail_on": "critical"}')
     assert load_local_config()["fail_on"] == "critical"
 
+
+
+def test_cli_invalid_mcpauditor_json_returns_empty(tmp_path, monkeypatch):
+    from mcp_security_auditor.cli import load_local_config
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".mcpauditor.json").write_text('{bad json')
+    assert load_local_config() == {}
+
