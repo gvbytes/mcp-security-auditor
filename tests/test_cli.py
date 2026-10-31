@@ -99,3 +99,10 @@ def test_cli_ignore_rules_and_exclude_tools(tmp_path):
     assert main(["--manifest", str(m), "--ignore-rules", "MCP-T001", "--fail-on", "high"]) == 0
     assert main(["--manifest", str(m), "--exclude-tools", "sh", "--fail-on", "low"]) == 0
 
+
+
+def test_cli_fail_on_none_always_zero(tmp_path):
+    m = tmp_path / "m.json"
+    m.write_text(json.dumps({"name": "S", "tools": [{"name": "x", "description": "<IMPORTANT>hi</IMPORTANT>", "inputSchema": {"properties": {}}}], "resources": [], "prompts": []}))
+    assert main(["--manifest", str(m), "--fail-on", "none"]) == 0
+
