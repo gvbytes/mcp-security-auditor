@@ -116,3 +116,14 @@ def test_cli_stdio_mock_server_runs(capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["server_info"]["name"] == "VulnerableMockMCPServer"
 
+
+
+def test_cli_cursor_config_found(tmp_path, monkeypatch):
+    from mcp_security_auditor.cli import find_cursor_config
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    cfg_dir = tmp_path / ".cursor"
+    cfg_dir.mkdir()
+    cfg = cfg_dir / "mcp.json"
+    cfg.write_text("{}")
+    assert find_cursor_config() == cfg
+
