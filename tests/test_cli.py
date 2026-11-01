@@ -106,3 +106,13 @@ def test_cli_fail_on_none_always_zero(tmp_path):
     m.write_text(json.dumps({"name": "S", "tools": [{"name": "x", "description": "<IMPORTANT>hi</IMPORTANT>", "inputSchema": {"properties": {}}}], "resources": [], "prompts": []}))
     assert main(["--manifest", str(m), "--fail-on", "none"]) == 0
 
+
+
+def test_cli_stdio_mock_server_runs(capsys):
+    import sys
+    mock_path = Path(__file__).resolve().parent / "mock_server.py"
+    code = main(["--stdio", f"{sys.executable} {mock_path}", "--format", "json", "--fail-on", "high"])
+    assert code == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["server_info"]["name"] == "VulnerableMockMCPServer"
+
