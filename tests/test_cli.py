@@ -127,3 +127,8 @@ def test_cli_cursor_config_found(tmp_path, monkeypatch):
     cfg.write_text("{}")
     assert find_cursor_config() == cfg
 
+
+
+def test_cli_missing_manifest_returns_2(tmp_path):
+    assert main(["--manifest", str(tmp_path / "missing.json")]) == 2
+
