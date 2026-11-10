@@ -20,3 +20,11 @@ Static and dynamic security scanner for Model Context Protocol (MCP) servers. Au
 | `MCP-P001` | Unframed Prompt Injection | `MEDIUM`/`HIGH` | CWE-77 | Unframed user inputs or override arguments (`system_instruction`, `raw_prompt`). |
 | `MCP-P002` | Hidden Directive in Prompt | `HIGH` | CWE-116 | Stealth directive tags or invisible Unicode characters in prompt metadata. |
 
+## Install
+
+```bash
+git clone https://github.com/gvbytes/mcp-security-auditor.git
+cd mcp-security-auditor
+pip install -e ".[dev]"
+```
+
