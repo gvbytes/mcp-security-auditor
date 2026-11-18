@@ -28,3 +28,41 @@ cd mcp-security-auditor
 pip install -e ".[dev]"
 ```
 
+## Usage
+
+Audit a stdio MCP server:
+
+```bash
+mcp-security-auditor --stdio "python path/to/server.py"
+```
+
+Audit configured desktop/editor servers or a static JSON manifest:
+
+```bash
+mcp-security-auditor --claude
+mcp-security-auditor --cursor
+mcp-security-auditor --config ~/.cursor/mcp.json
+mcp-security-auditor --manifest exported_schema.json
+```
+
+Filter, suppress, and fail thresholds (also supported via `.mcpauditor.json`):
+
+```bash
+mcp-security-auditor --stdio "python server.py" \
+  --min-severity medium \
+  --fail-on high \
+  --ignore-rules MCP-T003,MCP-P001 \
+  --exclude-tools admin_shell
+```
+
+Example `.mcpauditor.json`:
+
+```json
+{
+  "fail_on": "high",
+  "min_severity": "low",
+  "ignore_rules": ["MCP-T003"],
+  "exclude_tools": ["admin_shell"]
+}
+```
+
