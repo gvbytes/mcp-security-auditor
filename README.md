@@ -74,3 +74,12 @@ mcp-security-auditor --stdio "python server.py" --format markdown -o report.md
 mcp-security-auditor --stdio "python server.py" --format sarif -o results.sarif
 ```
 
+## Tests
+
+```bash
+pytest -v
+```
+
+## License
+
+[MIT](LICENSE)
