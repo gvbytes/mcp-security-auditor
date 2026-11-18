@@ -66,3 +66,11 @@ Example `.mcpauditor.json`:
 }
 ```
 
+## Reports
+
+```bash
+mcp-security-auditor --stdio "python server.py" --format json -o report.json
+mcp-security-auditor --stdio "python server.py" --format markdown -o report.md
+mcp-security-auditor --stdio "python server.py" --format sarif -o results.sarif
+```
+
