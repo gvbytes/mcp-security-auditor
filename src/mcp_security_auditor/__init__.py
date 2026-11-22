@@ -1,4 +1,4 @@
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from mcp_security_auditor.core.auditor import MCPSecurityAuditor
 from mcp_security_auditor.core.models import AuditReport, Finding, ServerMetadata, Severity, TargetType
